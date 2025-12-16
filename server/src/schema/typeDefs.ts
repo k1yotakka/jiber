@@ -36,16 +36,11 @@ export const typeDefs = gql`
   }
 
   extend type Mutation {
-    register(
-      username: String!
-      email: String!
-      password: String!
-    ): AuthPayload!
+    register(username: String!, email: String!, password: String!): AuthPayload!
+    login(email: String!, password: String!): AuthPayload!
 
-    login(
-      email: String!
-      password: String!
-    ): AuthPayload!
+    updateProfile(username: String, avatar: String): User!
+    changePassword(oldPassword: String!, newPassword: String!): Boolean!
   }
 
   # =====================
@@ -56,15 +51,23 @@ export const typeDefs = gql`
     id: ID!
     type: String!
     title: String
+    displayTitle: String!
     ownerId: ID!
     isPrivate: Boolean!
     createdAt: String!
+    lastMessage: Message
   }
+
+  type ChatMember {
+    user: User!
+    role: String!
+  }
+
 
   type Message {
     id: ID!
     chatId: ID!
-    senderId: ID!
+    sender: User!
     type: String!
     text: String
     imageUrl: String
@@ -75,38 +78,21 @@ export const typeDefs = gql`
     myChats: [Chat!]!
     chat(id: ID!): Chat
     messages(chatId: ID!, limit: Int = 50): [Message!]!
-    chatMembers(chatId: ID!): [User!]!
+    chatMembers(chatId: ID!): [ChatMember!]!
   }
 
   extend type Mutation {
-    createChat(
-      type: String!
-      title: String
-      memberIds: [ID!]!
-    ): Chat!
+    createChat(type: String!, title: String, memberIds: [ID!]!): Chat!
 
-    sendMessage(
-      chatId: ID!
-      text: String
-      imageUrl: String
-    ): Message!
+    sendMessage(chatId: ID!, text: String, imageUrl: String): Message!
 
     joinChat(chatId: ID!): Boolean!
     leaveChat(chatId: ID!): Boolean!
 
     updateChatTitle(chatId: ID!, title: String!): Chat!
 
-    setMemberRole(
-      chatId: ID!
-      userId: ID!
-      role: String!
-    ): Boolean!
-
-    addMemberToChat(
-      chatId: ID!
-      userId: ID!
-    ): Boolean!
-
+    setMemberRole(chatId: ID!, userId: ID!, role: String!): Boolean!
+    addMemberToChat(chatId: ID!, userId: ID!): Boolean!
     removeMember(chatId: ID!, userId: ID!): Boolean!
   }
 
@@ -114,12 +100,14 @@ export const typeDefs = gql`
     messageAdded(chatId: ID!): Message!
   }
 
+
   # =====================
   # POSTS / COMMENTS / LIKES
   # =====================
 
   type Post {
     id: ID!
+    author: User!
     authorId: ID!
     text: String!
     imageUrl: String
@@ -131,6 +119,7 @@ export const typeDefs = gql`
   type Comment {
     id: ID!
     postId: ID!
+    author: User!
     authorId: ID!
     text: String!
     createdAt: String!

@@ -38,24 +38,26 @@ export const chatResolvers = {
     },
 
     myProfile: async (_: any, __: any, ctx: any) => {
-        const userId = requireAuth(ctx);
-        return User.findById(userId);
-        },
+      const userId = requireAuth(ctx);
+      return User.findById(userId);
+    },
 
-        chatMembers: async (_: any, { chatId }: any, ctx: any) => {
-        const userId = requireAuth(ctx);
+    chatMembers: async (_: any, { chatId }: any, ctx: any) => {
+      const userId = requireAuth(ctx);
 
-        const member = await Membership.findOne({ userId, chatId });
-        if (!member) {
-            throw new GraphQLError("Forbidden", {
-            extensions: { code: "FORBIDDEN" },
-            });
-        }
+      const myMembership = await Membership.findOne({ userId, chatId });
+      if (!myMembership) {
+        throw new GraphQLError("Forbidden", {
+          extensions: { code: "FORBIDDEN" },
+        });
+      }
 
-        const memberships = await Membership.find({ chatId });
-        const userIds = memberships.map((m) => m.userId);
+      const memberships = await Membership.find({ chatId }).populate("userId");
 
-        return User.find({ _id: { $in: userIds } });
+      return memberships.map((m) => ({
+        user: m.userId,
+        role: m.role,
+      }));
     },
   },
 
@@ -63,62 +65,44 @@ export const chatResolvers = {
     updateChatTitle: async (_: any, { chatId, title }: any, ctx: any) => {
       await requireRole(ctx, chatId, ["OWNER", "ADMIN"]);
 
-      const chat = await Chat.findByIdAndUpdate(
+      return Chat.findByIdAndUpdate(
         chatId,
         { title },
         { new: true }
       );
-
-      return chat;
     },
 
-    setMemberRole: async (
-      _: any,
-      { chatId, userId, role }: any,
-      ctx: any
-    ) => {
-      // ТОЛЬКО OWNER
+    setMemberRole: async (_: any, { chatId, userId, role }: any, ctx: any) => {
       await requireRole(ctx, chatId, ["OWNER"]);
 
-      await Membership.updateOne(
-        { chatId, userId },
-        { role }
-      );
-
+      await Membership.updateOne({ chatId, userId }, { role });
       return true;
     },
 
-    removeMember: async (
-      _: any,
-      { chatId, userId }: any,
-      ctx: any
-    ) => {
+    removeMember: async (_: any, { chatId, userId }: any, ctx: any) => {
       await requireRole(ctx, chatId, ["OWNER", "ADMIN"]);
 
       await Membership.deleteOne({ chatId, userId });
       return true;
     },
-    addMemberToChat: async (
-        _: any,
-        { chatId, userId }: any,
-        ctx: any
-        ) => {
-        await requireRole(ctx, chatId, ["OWNER", "ADMIN"]);
 
-        const exists = await Membership.findOne({ chatId, userId });
-        if (exists) {
-            throw new GraphQLError("User already in chat", {
-            extensions: { code: "BAD_REQUEST" },
-            });
-        }
+    addMemberToChat: async (_: any, { chatId, userId }: any, ctx: any) => {
+      await requireRole(ctx, chatId, ["OWNER", "ADMIN"]);
 
-        await Membership.create({
-            chatId,
-            userId,
-            role: "MEMBER",
+      const exists = await Membership.findOne({ chatId, userId });
+      if (exists) {
+        throw new GraphQLError("User already in chat", {
+          extensions: { code: "BAD_REQUEST" },
         });
+      }
 
-        return true;
+      await Membership.create({
+        chatId,
+        userId,
+        role: "MEMBER",
+      });
+
+      return true;
     },
   },
 };

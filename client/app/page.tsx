@@ -1,51 +1,33 @@
-"use client";
+import Link from "next/link";
 
-import { gql, useMutation } from "@apollo/client";
-import { useState } from "react";
-
-const SEND = gql`
-  mutation Send($chatId: ID!, $text: String!) {
-    sendTestMessage(chatId: $chatId, text: $text)
-  }
-`;
-
-export default function Home() {
-  const [text, setText] = useState("hello");
-  const [send, { loading, error }] = useMutation(SEND);
-
+export default function LandingPage() {
   return (
-    <div style={{ padding: 40 }}>
-      <div>Text state: "{text}"</div>
+    <main className="min-h-screen flex items-center justify-center px-6">
+      <div className="w-full max-w-lg bg-panel border border-border rounded-2xl p-10 text-center">
+        <h1 className="text-4xl font-semibold mb-3">Jiber</h1>
 
-      <button
-        type="button"
-        style={{ padding: 20, background: "red", color: "white" }}
-        onClick={async () => {
-          console.log("CLICK START");
-          alert("ALERT");
+        <p className="text-muted text-base mb-8">
+          Secure real-time messenger with channels, groups and posts.
+        </p>
 
-          console.log("TEXT =", text);
-          console.log("SEND FN =", send);
+        <div className="flex gap-3 justify-center">
+          <Link href="/login">
+            <button className="px-4 py-2 rounded-md bg-accent hover:bg-indigo-500 transition">
+              Login
+            </button>
+          </Link>
 
-          try {
-            const res = await send({
-              variables: { chatId: "demo", text },
-            });
-            console.log("MUTATION RESULT", res);
-          } catch (e) {
-            console.error("MUTATION ERROR", e);
-          }
+          <Link href="/register">
+            <button className="px-4 py-2 rounded-md border border-accent text-accent hover:bg-accent hover:text-white transition">
+              Register
+            </button>
+          </Link>
+        </div>
 
-          console.log("CLICK END");
-        }}
-      >
-        SEND
-      </button>
-
-      <div>
-        {loading && "Loading..."}
-        {error && error.message}
+        <div className="mt-8 text-xs text-muted">
+          Chats • Channels • Posts • Likes • Roles
+        </div>
       </div>
-    </div>
+    </main>
   );
 }
