@@ -136,6 +136,17 @@ docker-compose up --build
 
 ---
 
+## Production Demo
+
+Frontend (prod):
+https://jiber.vercel.app
+
+GraphQL endpoint (prod):
+https://jiber-1.onrender.com/graphql
+
+WS endpoint (subscriptions):
+wss://jiber-1.onrender.com/graphql
+
 ## Environment Variables
 
 ### Backend (server/.env.example)
